@@ -240,7 +240,8 @@ app.get('/api/tunnel/:name/ip', async (req, res) => {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
-    const response = await fetch(`http://localhost:${controlPort}/v1/publicip/ip`, {
+    const controlHost = IS_DOCKER ? 'host.docker.internal' : 'localhost';
+    const response = await fetch(`http://${controlHost}:${controlPort}/v1/publicip/ip`, {
       signal: controller.signal,
     });
     clearTimeout(timeout);
