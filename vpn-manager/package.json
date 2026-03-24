@@ -1,0 +1,14 @@
+{
+  "name": "vpn-proxy-manager",
+  "version": "1.0.0",
+  "description": "Web UI for managing PIA VPN tunnels via Gluetun containers",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "js-yaml": "^4.1.0"
+  }
+}

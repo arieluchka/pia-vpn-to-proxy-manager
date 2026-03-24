@@ -1,0 +1,9 @@
+.env.pia
+.env.manager
+gluetun-data/
+generated-ovpn/
+vpn-manager/config.json
+vpn-manager/node_modules/
+gluetun/
+.playwright-mcp/
+*.png

@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VPN Proxy Manager</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242836;
+      --border: #2e3345;
+      --text: #e4e6f0;
+      --text2: #8b8fa3;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --orange: #f59e0b;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 20px; font-weight: 600; }
+    header .actions { display: flex; gap: 8px; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 24px;
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 4px;
+      width: fit-content;
+    }
+    .tab {
+      padding: 8px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text2);
+      background: none;
+      border: none;
+      transition: all 0.15s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { background: var(--accent); color: white; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 16px; margin-bottom: 16px; }
+
+    /* Buttons */
+    .btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: var(--red); color: white; }
+    .btn-danger:hover { opacity: 0.9; }
+    .btn-success { background: var(--green); color: white; }
+    .btn-success:hover { opacity: 0.9; }
+    .btn-outline {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    /* Inputs */
+    input[type="text"], input[type="password"], input[type="number"] {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: var(--text);
+      font-size: 14px;
+      width: 100%;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+
+    /* Region browser */
+    .search-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    .search-bar input { max-width: 400px; }
+    .search-bar .count { color: var(--text2); font-size: 13px; white-space: nowrap; }
+
+    .region-group { margin-bottom: 20px; }
+    .region-group h3 {
+      font-size: 13px;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .region-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .region-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-size: 13px;
+    }
+    .region-item:hover { border-color: var(--accent); }
+    .region-item.selected {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.1);
+    }
+    .region-item .checkbox {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .region-item.selected .checkbox {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .region-item.selected .checkbox::after {
+      content: '\2713';
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .region-item .name { flex: 1; }
+    .region-item .hostname {
+      font-size: 11px;
+      color: var(--text2);
+      font-family: monospace;
+    }
+
+    /* Active tunnels */
+    .tunnel-list { display: flex; flex-direction: column; gap: 8px; }
+    .tunnel-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto auto auto;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--surface2);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .tunnel-row .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--text2);
+    }
+    .tunnel-row .status-dot.running { background: var(--green); }
+    .tunnel-row .status-dot.stopped { background: var(--red); }
+    .tunnel-row .name { font-weight: 500; font-size: 14px; }
+    .tunnel-row .port {
+      font-family: monospace;
+      font-size: 13px;
+      color: var(--accent);
+      background: rgba(99, 102, 241, 0.1);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .tunnel-row .ip {
+      font-family: monospace;
+      font-size: 13px;
+      color: var(--green);
+    }
+    .tunnel-row .remove-btn {
+      background: none;
+      border: none;
+      color: var(--text2);
+      cursor: pointer;
+      font-size: 18px;
+      padding: 0 4px;
+    }
+    .tunnel-row .remove-btn:hover { color: var(--red); }
+
+    /* Status bar */
+    .status-bar {
+      display: flex;
+      gap: 16px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .status-bar .label { color: var(--text2); }
+    .status-bar .value { font-weight: 500; }
+
+    /* Credentials section */
+    .creds-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+    .creds-form label {
+      font-size: 12px;
+      color: var(--text2);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    /* Settings row */
+    .settings-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 12px;
+    }
+    .settings-row label {
+      font-size: 12px;
+      color: var(--text2);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--text2);
+    }
+    .empty-state p { margin-top: 8px; font-size: 14px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      z-index: 1000;
+      animation: slideIn 0.3s ease;
+    }
+    .toast.success { background: var(--green); color: white; }
+    .toast.error { background: var(--red); color: white; }
+    @keyframes slideIn {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Compose preview */
+    .compose-preview {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 400px;
+      overflow-y: auto;
+      color: var(--text2);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>VPN Proxy Manager</h1>
+    <div class="actions">
+      <button class="btn btn-success" onclick="apply()">Deploy</button>
+      <button class="btn btn-danger" onclick="stopAll()">Stop All</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('tunnels')">Active Tunnels</button>
+      <button class="tab" onclick="showTab('regions')">Add Regions</button>
+      <button class="tab" onclick="showTab('settings')">Settings</button>
+      <button class="tab" onclick="showTab('compose')">Compose Preview</button>
+    </div>
+
+    <!-- ACTIVE TUNNELS TAB -->
+    <div id="tab-tunnels">
+      <div class="status-bar" id="status-bar">
+        <span class="label">Status:</span>
+        <span class="value" id="running-count">Loading...</span>
+        <span class="label">|</span>
+        <span class="label">Gluetun WebUI:</span>
+        <a href="#" id="webui-link" target="_blank" style="color: var(--accent); text-decoration: none;">--</a>
+      </div>
+
+      <div class="card">
+        <h2>Active VPN Tunnels</h2>
+        <div id="tunnel-list" class="tunnel-list">
+          <div class="empty-state">
+            <p>No tunnels configured. Go to "Add Regions" to select VPN endpoints.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REGIONS TAB -->
+    <div id="tab-regions" class="hidden">
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="region-search" placeholder="Search regions..." oninput="filterRegions()">
+          <span class="count" id="region-count"></span>
+        </div>
+        <div id="region-list"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div id="tab-settings" class="hidden">
+      <div class="card">
+        <h2>PIA Credentials</h2>
+        <div class="creds-form" style="margin-top: 12px;">
+          <div>
+            <label>Username</label>
+            <input type="text" id="pia-user" placeholder="pXXXXXXX">
+          </div>
+          <div>
+            <label>Password</label>
+            <input type="password" id="pia-pass" placeholder="Password">
+          </div>
+          <button class="btn btn-primary" onclick="saveCredentials()">Save</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 16px;">
+        <h2>Port Settings</h2>
+        <div class="settings-row" style="margin-top: 12px;">
+          <div>
+            <label>HTTP Proxy Base Port</label>
+            <input type="number" id="base-port" value="8888">
+          </div>
+          <div>
+            <label>Control API Base Port</label>
+            <input type="number" id="control-port" value="9000">
+          </div>
+          <div>
+            <label>WebUI Port</label>
+            <input type="number" id="webui-port" value="3080">
+          </div>
+          <div style="display: flex; align-items: end;">
+            <button class="btn btn-primary" onclick="savePortSettings()">Save Ports</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPOSE PREVIEW TAB -->
+    <div id="tab-compose" class="hidden">
+      <div class="card">
+        <h2>Generated docker-compose.yml</h2>
+        <div id="compose-output" class="compose-preview" style="margin-top: 12px;">
+          Save your config to see the generated compose file.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  let allRegions = [];
+  let config = { tunnels: [], basePort: 8888, webUiPort: 3000, controlBasePort: 9000 };
+  let containerStatus = {};
+
+  // --- Init ---
+  async function init() {
+    const [regionsRes, configRes, credsRes] = await Promise.all([
+      fetch('/api/regions').then(r => r.json()),
+      fetch('/api/config').then(r => r.json()),
+      fetch('/api/credentials').then(r => r.json()),
+    ]);
+    allRegions = regionsRes;
+    config = configRes;
+
+    document.getElementById('pia-user').value = credsRes.user || '';
+    document.getElementById('base-port').value = config.basePort || 8888;
+    document.getElementById('control-port').value = config.controlBasePort || 9000;
+    document.getElementById('webui-port').value = config.webUiPort || 3000;
+
+    renderRegions();
+    renderTunnels();
+    refreshStatus();
+    setInterval(refreshStatus, 10000);
+  }
+
+  // --- Tabs ---
+  function showTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+    document.getElementById(`tab-${name}`).classList.remove('hidden');
+    event.target.classList.add('active');
+  }
+
+  // --- Regions ---
+  function renderRegions() {
+    const search = (document.getElementById('region-search')?.value || '').toLowerCase();
+    const selectedNames = new Set(config.tunnels.map(t => t.name));
+
+    // Group by region
+    const grouped = {};
+    let visible = 0;
+    for (const r of allRegions) {
+      if (search && !r.displayName.toLowerCase().includes(search) && !r.name.includes(search)) continue;
+      visible++;
+      if (!grouped[r.region]) grouped[r.region] = [];
+      grouped[r.region].push(r);
+    }
+
+    document.getElementById('region-count').textContent = `${visible} regions | ${config.tunnels.length} selected`;
+
+    // Sort region groups, put "Other" last
+    const sortedGroups = Object.keys(grouped).sort((a, b) => {
+      if (a === 'Other') return 1;
+      if (b === 'Other') return -1;
+      return a.localeCompare(b);
+    });
+
+    let html = '';
+    for (const group of sortedGroups) {
+      const regions = grouped[group].sort((a, b) => a.displayName.localeCompare(b.displayName));
+      html += `<div class="region-group">
+        <h3>${group} (${regions.length})</h3>
+        <div class="region-grid">`;
+      for (const r of regions) {
+        const selected = selectedNames.has(r.name);
+        html += `<div class="region-item ${selected ? 'selected' : ''}" onclick="toggleRegion('${r.name}')">
+          <div class="checkbox"></div>
+          <div>
+            <div class="name">${r.displayName}</div>
+            <div class="hostname">${r.hostname}</div>
+          </div>
+        </div>`;
+      }
+      html += '</div></div>';
+    }
+    document.getElementById('region-list').innerHTML = html;
+  }
+
+  function filterRegions() { renderRegions(); }
+
+  function toggleRegion(name) {
+    const idx = config.tunnels.findIndex(t => t.name === name);
+    if (idx >= 0) {
+      config.tunnels.splice(idx, 1);
+    } else {
+      const region = allRegions.find(r => r.name === name);
+      if (region) {
+        config.tunnels.push({
+          name: region.name,
+          displayName: region.displayName,
+          hostname: region.hostname,
+        });
+      }
+    }
+    saveConfig();
+    renderRegions();
+    renderTunnels();
+  }
+
+  // --- Tunnels ---
+  function renderTunnels() {
+    const list = document.getElementById('tunnel-list');
+    if (config.tunnels.length === 0) {
+      list.innerHTML = '<div class="empty-state"><p>No tunnels configured. Go to "Add Regions" to select VPN endpoints.</p></div>';
+      return;
+    }
+
+    let html = '';
+    config.tunnels.forEach((t, i) => {
+      const httpPort = config.basePort + i;
+      const controlPort = config.controlBasePort + i;
+      const status = containerStatus[`gluetun-${t.name}`];
+      const running = status && status.includes('Up');
+      const ip = tunnelIPs[t.name] || '--';
+
+      html += `<div class="tunnel-row">
+        <div class="status-dot ${running ? 'running' : 'stopped'}"></div>
+        <div class="name">${t.displayName}</div>
+        <div class="port" title="HTTP Proxy">:${httpPort}</div>
+        <div class="port" title="Control API" style="background: rgba(34,197,94,0.1); color: var(--green);">ctrl :${controlPort}</div>
+        <div class="ip">${ip}</div>
+        <button class="remove-btn" onclick="removeTunnel(${i})" title="Remove">&times;</button>
+      </div>`;
+    });
+    list.innerHTML = html;
+
+    // Update webui link
+    const webuiLink = document.getElementById('webui-link');
+    webuiLink.href = `http://localhost:${config.webUiPort}`;
+    webuiLink.textContent = `localhost:${config.webUiPort}`;
+  }
+
+  function removeTunnel(idx) {
+    config.tunnels.splice(idx, 1);
+    saveConfig();
+    renderTunnels();
+    renderRegions();
+  }
+
+  // --- Status ---
+  let tunnelIPs = {};
+
+  async function refreshStatus() {
+    try {
+      const containers = await fetch('/api/status').then(r => r.json());
+      containerStatus = {};
+      for (const c of containers) {
+        containerStatus[c.name] = c.status;
+      }
+
+      const running = containers.filter(c => c.status.includes('Up')).length;
+      document.getElementById('running-count').textContent = `${running} / ${config.tunnels.length} tunnels running`;
+
+      // Fetch IPs for running tunnels
+      for (const t of config.tunnels) {
+        if (containerStatus[`gluetun-${t.name}`]?.includes('Up')) {
+          try {
+            const data = await fetch(`/api/tunnel/${t.name}/ip`).then(r => r.json());
+            if (data.public_ip) tunnelIPs[t.name] = data.public_ip;
+          } catch {}
+        }
+      }
+    } catch {
+      document.getElementById('running-count').textContent = 'Cannot reach Docker';
+    }
+    renderTunnels();
+  }
+
+  // --- Save / Apply ---
+  async function saveConfig() {
+    const res = await fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config),
+    }).then(r => r.json());
+
+    if (res.compose) {
+      document.getElementById('compose-output').textContent = res.compose;
+    }
+  }
+
+  async function saveCredentials() {
+    await fetch('/api/credentials', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user: document.getElementById('pia-user').value,
+        password: document.getElementById('pia-pass').value,
+      }),
+    });
+    toast('Credentials saved', 'success');
+  }
+
+  function savePortSettings() {
+    config.basePort = parseInt(document.getElementById('base-port').value) || 8888;
+    config.controlBasePort = parseInt(document.getElementById('control-port').value) || 9000;
+    config.webUiPort = parseInt(document.getElementById('webui-port').value) || 3080;
+    saveConfig();
+    renderTunnels();
+    toast('Port settings saved', 'success');
+  }
+
+  async function apply() {
+    if (config.tunnels.length === 0) {
+      toast('No tunnels configured', 'error');
+      return;
+    }
+    // Re-save config to regenerate compose with latest settings
+    await saveConfig();
+    toast('Deploying... check Compose Preview for logs', 'success');
+    await fetch('/api/apply', { method: 'POST' });
+    // Poll deploy log
+    const logPoll = setInterval(async () => {
+      const data = await fetch('/api/deploy-log').then(r => r.json());
+      document.getElementById('compose-output').textContent = data.log;
+      if (data.log.includes('exited with code')) {
+        clearInterval(logPoll);
+        refreshStatus();
+      }
+    }, 2000);
+    setTimeout(refreshStatus, 10000);
+  }
+
+  async function stopAll() {
+    toast('Stopping all containers...', 'success');
+    await fetch('/api/stop', { method: 'POST' });
+    setTimeout(refreshStatus, 3000);
+  }
+
+  // --- Toast ---
+  function toast(msg, type) {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+services:
+  vpn-manager:
+    build: ./vpn-manager
+    container_name: vpn-manager
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./PIA_ovpn_configs:/app/ovpn-configs:ro
+      - ./generated-ovpn:/app/generated-ovpn
+      - ./.env.pia:/app/.env.pia
+      - ./vpn-manager/config.json:/app/config.json
+      - ./docker-compose.yml:/project/docker-compose.yml
+      - ./.env.pia:/project/.env.pia:ro
+    env_file:
+      - .env.manager
+    environment:
+      - NODE_ENV=production
